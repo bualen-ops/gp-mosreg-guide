@@ -1,0 +1,268 @@
+{
+  "name": "MAX · напоминания о совещаниях (−2 ч)",
+  "meta": {
+    "description": "Каждые 5 минут проверяет график совещаний и шлёт напоминание в чат MAX за 2 часа до начала. Импорт: n8n → Workflows → Import from File."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## MAX · напоминания (−2 часа)\n\n**Перед запуском:**\n1. В ноде **Config** укажите `chatId` (ID чата MAX) **или** `userId`.\n2. В ноде **Send MAX** → Credentials: Header Auth, имя `Authorization`, значение = токен бота (без `Bearer`).\n3. Активируйте workflow.\n\nТест: нода **Manual test** → Execute Workflow.\n\nДокументация API: https://dev.max.ru/docs-api/methods/POST/messages\nEndpoint: `https://platform-api2.max.ru/messages`",
+        "height": 380,
+        "width": 460
+      },
+      "id": "note-setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 5 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-40, 320]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-40, 520]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-chat",
+              "name": "chatId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-user",
+              "name": "userId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-minutes",
+              "name": "remindMinutesBefore",
+              "value": 120,
+              "type": "number"
+            },
+            {
+              "id": "cfg-window",
+              "name": "pollWindowMinutes",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "cfg-force",
+              "name": "forceSendNearestUpcoming",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [200, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { DateTime } = require('luxon');\n\nconst TZ = 'Europe/Moscow';\nconst cfg = $input.first().json;\n\nconst chatId = String(cfg.chatId || '').trim();\nconst userId = String(cfg.userId || '').trim();\nif (!chatId && !userId) {\n  throw new Error('Укажите chatId или userId в ноде Config');\n}\n\nconst remindMinutesBefore = Number(cfg.remindMinutesBefore || 120);\nconst pollWindowMinutes = Number(cfg.pollWindowMinutes || 5);\nconst forceSendNearestUpcoming = Boolean(cfg.forceSendNearestUpcoming);\n\n// График: строительный блок, замминистры ЖКХ МО, 30.11–03.12.2026\nconst meetings = [\n  { id: '2026-11-30-1000-gp-operativnoe', startISO: '2026-11-30T10:00:00', title: 'Оперативное совещание по реализации ГП (контрактация, ПИР, СМР, экономика)', format: 'очно', place: 'Переговорная 13.09', chair: '' },\n  { id: '2026-11-30-1500-istra', startISO: '2026-11-30T15:00:00', title: 'Совещание по объектам г.о. Истра', format: '', place: '', chair: '' },\n  { id: '2026-11-30-1600-eks', startISO: '2026-11-30T16:00:00', title: 'Штаб ЕКС', format: 'ВКС', place: '', chair: '' },\n  { id: '2026-12-01-1200-gin-kz', startISO: '2026-12-01T12:00:00', title: 'ГИН Красные зоны', format: 'очно', place: '', chair: '' },\n  { id: '2026-12-01-1300-moge', startISO: '2026-12-01T13:00:00', title: 'Штаб с МОГЭ', format: '', place: '', chair: 'Жарков П.Ю.' },\n  { id: '2026-12-01-1400-stroy-grupp', startISO: '2026-12-01T14:00:00', title: 'Совещание по объектам ООО «Строй Групп»', format: 'ВКС', place: '', chair: '' },\n  { id: '2026-12-01-1530-kariatida', startISO: '2026-12-01T15:30:00', title: 'Штаб Кариатида', format: 'очно', place: '', chair: '' },\n  { id: '2026-12-01-1700-odintsovo', startISO: '2026-12-01T17:00:00', title: 'Совещание по объектам г.о. Одинцовский', format: 'очно', place: '', chair: '' },\n  { id: '2026-12-02-1000-nts', startISO: '2026-12-02T10:00:00', title: 'НТС', format: '', place: '', chair: 'Жарков П.Ю.' },\n  { id: '2026-12-02-1000-stroiset', startISO: '2026-12-02T10:00:00', title: 'Совещание по объектам ООО «СТРОЙСЕТЬ-ИНЖИНИРИНГ»', format: 'очно', place: '', chair: '' },\n  { id: '2026-12-02-1200-movk', startISO: '2026-12-02T12:00:00', title: 'Штаб по объектам МОВК', format: 'ВКС', place: '', chair: '' },\n  { id: '2026-12-02-1400-kz3', startISO: '2026-12-02T14:00:00', title: 'Штаб Красные зоны-3', format: 'ВКС', place: '', chair: '' },\n  { id: '2026-12-02-1600-kz1', startISO: '2026-12-02T16:00:00', title: 'Штаб Красные зоны-1', format: 'ВКС', place: '', chair: '' },\n  { id: '2026-12-03-1000-pir', startISO: '2026-12-03T10:00:00', title: 'Штаб по ПИР', format: '', place: '', chair: 'Жарков П.Ю.' },\n  { id: '2026-12-03-1130-kz4', startISO: '2026-12-03T11:30:00', title: 'Штаб Красные зоны-4', format: 'ВКС', place: '', chair: '' },\n  { id: '2026-12-03-1400-vis', startISO: '2026-12-03T14:00:00', title: 'Штаб по объектам ООО «ПФ «ВИС» (Терново-1)', format: 'очно', place: '', chair: '' },\n  { id: '2026-12-03-1500-dubna', startISO: '2026-12-03T15:00:00', title: 'Совещание по системе водоснабжения г. Дубна', format: 'очно', place: '', chair: '' },\n  { id: '2026-12-03-1600-kz2', startISO: '2026-12-03T16:00:00', title: 'Штаб Красные зоны-2', format: 'ВКС', place: '', chair: '' }\n];\n\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.sent) staticData.sent = {};\n\nconst now = DateTime.now().setZone(TZ);\nconst due = [];\n\nfunction buildText(m, start) {\n  const time = start.toFormat('HH:mm');\n  const date = start.toFormat('dd.LL.yyyy');\n  const bits = [`⏰ Через ${remindMinutesBefore} мин`, `${time} · ${date}`, m.title];\n  if (m.format) bits.push(`Формат: ${m.format}`);\n  if (m.place) bits.push(`Место: ${m.place}`);\n  if (m.chair) bits.push(`Председатель: ${m.chair}`);\n  return bits.join('\\n');\n}\n\nfor (const m of meetings) {\n  const start = DateTime.fromISO(m.startISO, { zone: TZ });\n  if (!start.isValid) continue;\n\n  const remindAt = start.minus({ minutes: remindMinutesBefore });\n  const minutesSinceRemind = now.diff(remindAt, 'minutes').minutes;\n  const minutesToStart = start.diff(now, 'minutes').minutes;\n\n  let shouldSend = false;\n  if (!forceSendNearestUpcoming) {\n    // Окно опроса: [0; pollWindowMinutes) после момента «−2 часа»\n    shouldSend =\n      minutesSinceRemind >= 0 &&\n      minutesSinceRemind < pollWindowMinutes &&\n      !staticData.sent[m.id];\n  }\n\n  if (!shouldSend && !forceSendNearestUpcoming) continue;\n\n  due.push({\n    id: m.id,\n    title: m.title,\n    startISO: m.startISO,\n    format: m.format || '',\n    place: m.place || '',\n    chair: m.chair || '',\n    chatId,\n    userId,\n    minutesToStart,\n    text: buildText(m, start),\n    nowMoscow: now.toISO()\n  });\n}\n\nif (forceSendNearestUpcoming) {\n  const upcoming = due\n    .filter((row) => row.minutesToStart > 0 && !staticData.sent[row.id])\n    .sort((a, b) => a.minutesToStart - b.minutesToStart)\n    .slice(0, 1);\n  if (upcoming.length === 0) {\n    return [{ json: { skip: true, reason: 'nothing_upcoming', nowMoscow: now.toISO() } }];\n  }\n  return upcoming.map((row) => ({ json: row }));\n}\n\nif (due.length === 0) {\n  return [{ json: { skip: true, reason: 'nothing_due', nowMoscow: now.toISO() } }];\n}\n\nreturn due.map((row) => ({ json: row }));"
+      },
+      "id": "pick-due",
+      "name": "Pick due meetings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-skip",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notTrue",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-due",
+      "name": "Has due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://platform-api2.max.ru/messages?{{ $json.chatId ? 'chat_id=' + $json.chatId : 'user_id=' + $json.userId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.text) }},\n  \"notify\": true\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "send-max",
+      "name": "Send MAX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 320],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.sent) staticData.sent = {};\n\nconst dueItems = $('Pick due meetings').all().filter((i) => !i.json.skip);\nconst responses = $input.all();\nconst out = [];\n\nfor (let i = 0; i < responses.length; i++) {\n  const src = dueItems[i]?.json || {};\n  const id = src.id;\n  if (id) staticData.sent[id] = new Date().toISOString();\n\n  out.push({\n    json: {\n      meetingId: id || null,\n      title: src.title || null,\n      markedSentAt: id ? staticData.sent[id] : null,\n      maxResponse: responses[i].json\n    }\n  });\n}\n\nreturn out;"
+      },
+      "id": "mark-sent",
+      "name": "Mark sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { ok: true, skipped: true, detail: $input.first().json } }];"
+      },
+      "id": "noop-skip",
+      "name": "Nothing due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 520]
+    }
+  ],
+  "connections": {
+    "Every 5 min": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Pick due meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick due meetings": {
+      "main": [
+        [
+          {
+            "node": "Has due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has due?": {
+      "main": [
+        [
+          {
+            "node": "Send MAX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send MAX": {
+      "main": [
+        [
+          {
+            "node": "Mark sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Moscow"
+  },
+  "staticData": null,
+  "pinData": {},
+  "tags": [
+    {
+      "name": "max"
+    },
+    {
+      "name": "meetings"
+    }
+  ]
+}
