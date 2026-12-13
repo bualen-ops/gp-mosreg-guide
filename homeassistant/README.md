@@ -11,7 +11,9 @@ chmod +x homeassistant/deploy.sh
 SSH_HOST=timeweb-n8n ./homeassistant/deploy.sh
 ```
 
-DNS: `ha.alenos.ru` → `5.42.116.238` (A-запись).
+DNS: `ha.alenos.ru` → `5.42.116.238` (A-запись в Timeweb).
+
+Живой инстанс: `/opt/homeassistant` + блок `ha.alenos.ru` в `/opt/n8n/Caddyfile`.
 
 ## После первого входа
 
@@ -23,11 +25,17 @@ DNS: `ha.alenos.ru` → `5.42.116.238` (A-запись).
    - **Yandex Smart Home** — HACS, облако Yaha Cloud для Алисы  
 4. Собрать Lovelace-дашборд по комнатам / устройствам  
 
+## Прокси (HA 2026.12+)
+
+Секция `http:` в YAML deprecated: `trusted_proxies` живут в `.storage/http`.  
+`deploy.sh` один раз кладёт seed `config/http.storage.seed.json` (Docker-сеть `172.18.0.0/16` + `172.16.0.0/12`), иначе Caddy получит `400 Bad Request`.
+
 ## Файлы
 
 | Файл | Назначение |
 |------|------------|
-| `docker-compose.yml` | контейнер HA, порт только `127.0.0.1:8123` |
+| `docker-compose.yml` | контейнер HA в сети `n8n_default` |
 | `Caddyfile.ha.alenos.ru` | reverse proxy + TLS через Caddy |
-| `config/configuration.yaml` | TZ Moscow, trusted_proxies для Caddy |
+| `config/configuration.yaml` | TZ Moscow, без `http:` |
+| `config/http.storage.seed.json` | trusted_proxies для Caddy |
 | `deploy.sh` | заливка и запуск по SSH |

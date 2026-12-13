@@ -19,18 +19,25 @@ ssh "$SSH_HOST" "command -v docker >/dev/null || { echo 'Docker not installed'; 
 ssh "$SSH_HOST" "docker compose version >/dev/null 2>&1 || docker-compose version >/dev/null 2>&1 || { echo 'docker compose missing'; exit 1; }"
 
 echo "==> Upload files"
-ssh "$SSH_HOST" "mkdir -p '$REMOTE_DIR/config'"
+ssh "$SSH_HOST" "mkdir -p '$REMOTE_DIR/config' '$REMOTE_DIR/config/.storage'"
 scp "$SCRIPT_DIR/docker-compose.yml" "$SSH_HOST:$REMOTE_DIR/docker-compose.yml"
 scp "$SCRIPT_DIR/Caddyfile.ha.alenos.ru" "$SSH_HOST:$REMOTE_DIR/Caddyfile.ha.alenos.ru"
 # Do not overwrite existing HA config on re-deploy
-ssh "$SSH_HOST" "test -f '$REMOTE_DIR/config/configuration.yaml' || true"
 scp "$SCRIPT_DIR/config/configuration.yaml" "$SSH_HOST:$REMOTE_DIR/config/configuration.yaml.new"
+scp "$SCRIPT_DIR/config/http.storage.seed.json" "$SSH_HOST:$REMOTE_DIR/config/http.storage.seed.json"
 ssh "$SSH_HOST" "
   if [[ ! -f '$REMOTE_DIR/config/configuration.yaml' ]]; then
     mv '$REMOTE_DIR/config/configuration.yaml.new' '$REMOTE_DIR/config/configuration.yaml'
   else
     rm -f '$REMOTE_DIR/config/configuration.yaml.new'
     echo 'Keeping existing configuration.yaml'
+  fi
+  # HA 2026.12+: trusted_proxies must be in .storage/http (YAML http: is ignored/migrated)
+  if [[ ! -f '$REMOTE_DIR/config/.storage/http' ]]; then
+    cp '$REMOTE_DIR/config/http.storage.seed.json' '$REMOTE_DIR/config/.storage/http'
+    echo 'Seeded .storage/http with trusted_proxies for Caddy'
+  else
+    echo 'Keeping existing .storage/http'
   fi
 "
 

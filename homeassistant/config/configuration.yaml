@@ -1,5 +1,7 @@
-# Minimal bootstrap config. Home Assistant will merge UI-managed settings.
-# After first boot, finish onboarding at https://ha.alenos.ru
+# Minimal bootstrap config. Finish onboarding at https://ha.alenos.ru
+#
+# HA 2026.12+: http / trusted_proxies live in .storage/http (not YAML).
+# Seed is applied once by deploy.sh → config/http.storage.seed.json
 
 default_config:
 
@@ -9,16 +11,3 @@ homeassistant:
   time_zone: Europe/Moscow
   currency: RUB
   country: RU
-  # Allow Caddy reverse proxy
-  # (also set in Settings → System → Network if needed)
-  # external_url / internal_url are set via UI after onboarding
-
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 127.0.0.1
-    - ::1
-
-# Packages / dashboards can be added later:
-# homeassistant:
-#   packages: !include_dir_named packages
