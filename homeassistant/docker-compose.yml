@@ -1,0 +1,17 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    stop_grace_period: 1m
+    environment:
+      TZ: Europe/Moscow
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    # Only localhost — public access via Caddy on ha.alenos.ru
+    ports:
+      - "127.0.0.1:8123:8123"
+    # Uncomment if Bluetooth/Zigbee USB sticks are attached to this host:
+    # privileged: true

@@ -1,0 +1,13 @@
+# Minimal bootstrap config. Finish onboarding at https://ha.alenos.ru
+#
+# HA 2026.12+: http / trusted_proxies live in .storage/http (not YAML).
+# Seed is applied once by deploy.sh → config/http.storage.seed.json
+
+default_config:
+
+homeassistant:
+  name: Home
+  unit_system: metric
+  time_zone: Europe/Moscow
+  currency: RUB
+  country: RU
