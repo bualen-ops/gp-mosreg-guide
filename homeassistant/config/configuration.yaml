@@ -1,0 +1,24 @@
+# Minimal bootstrap config. Home Assistant will merge UI-managed settings.
+# After first boot, finish onboarding at https://ha.alenos.ru
+
+default_config:
+
+homeassistant:
+  name: Home
+  unit_system: metric
+  time_zone: Europe/Moscow
+  currency: RUB
+  country: RU
+  # Allow Caddy reverse proxy
+  # (also set in Settings → System → Network if needed)
+  # external_url / internal_url are set via UI after onboarding
+
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+
+# Packages / dashboards can be added later:
+# homeassistant:
+#   packages: !include_dir_named packages
