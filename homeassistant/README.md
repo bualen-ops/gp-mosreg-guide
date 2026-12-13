@@ -18,11 +18,11 @@ DNS: `ha.alenos.ru` → `5.42.116.238` (A-запись в Timeweb).
 ## После первого входа
 
 1. Открыть https://ha.alenos.ru → создать админа  
-2. Установить [HACS](https://hacs.xyz/docs/setup/download)  
+2. **Settings → Marketplace** (встроенный магазин, заменяет HACS с HA 2026.11)  
 3. Интеграции:
-   - **Tuya** (Smart Life) — официальная  
-   - **Pushok Zigbee Hub** — HACS custom repo `https://github.com/kosyakow/ha-pushok-hub`  
-   - **Yandex Smart Home** — HACS, облако Yaha Cloud для Алисы  
+   - **Tuya** (Smart Life) — официальная: Settings → Devices & services  
+   - **Yandex Smart Home** — Marketplace → поиск `Yandex Smart Home` (`dext0r/yandex_smart_home`)  
+   - **Pushok Zigbee Hub** — Marketplace → Add from link → `https://github.com/kosyakow/ha-pushok-hub`  
 4. Собрать Lovelace-дашборд по комнатам / устройствам  
 
 ## Прокси (HA 2026.12+)
