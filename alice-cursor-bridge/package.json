@@ -1,0 +1,20 @@
+{
+  "name": "alice-cursor-bridge",
+  "private": true,
+  "type": "module",
+  "description": "Yandex Alice skill webhook bridged to a Cursor Agent SDK agent",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "dev": "npx --yes @grok/agent-sdk@0.8.0 dev --dir .",
+    "validate": "npx --yes @grok/agent-sdk@0.8.0 validate --dir .",
+    "webhook": "node --experimental-strip-types webhook/server.ts"
+  },
+  "dependencies": {
+    "@grok/agent-sdk": "^0.8.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "typescript": "6.0.3"
+  }
+}
