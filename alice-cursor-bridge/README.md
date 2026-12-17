@@ -68,6 +68,10 @@ curl -s -X POST http://127.0.0.1:8080/alice \
 
 Если агент не успел за `AGENT_QUICK_MS`, webhook ответит «Приняла…». Повторите с `"command":"готово?"` и тем же `session_state` из предыдущего ответа.
 
+## Пошаговый деплой
+
+См. **[DEPLOY.md](./DEPLOY.md)** — `serve` + webhook + cloudflared + черновик в Диалогах.
+
 ## Публикация навыка в Яндекс Диалогах
 
 1. Откройте [dialogs.yandex.ru](https://dialogs.yandex.ru/) → создать навык → **Кастомный**.

@@ -14,6 +14,10 @@ export type AgentHandle = {
 
 export type AgentClientOptions = {
   baseUrl: string;
+  /**
+   * Local `serve --bearer-token`, or the hosted deployment alias token.
+   * Hosted session API requires the alias token (Bearer and/or X-Agent-Alias-Token).
+   */
   bearerToken: string;
   /** How long to wait for the first assistant text when polling (ms). */
   pollTimeoutMs?: number;
@@ -26,6 +30,8 @@ function authHeaders(token: string): HeadersInit {
   return {
     "content-type": "application/json",
     authorization: `Bearer ${token}`,
+    // Hosted deployments accept the alias token on this header.
+    "x-agent-alias-token": token,
   };
 }
 
