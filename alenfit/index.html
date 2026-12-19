@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlenFit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">A</div>
+      <div>
+        <h1>AlenFit</h1>
+        <p>Статистика часов за 14 дней из Garmin Personal API</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="ghost" id="demo">Пример</button>
+      <button type="button" id="refresh">Обновить</button>
+    </div>
+  </header>
+  <main>
+    <p id="banner" class="banner hidden"></p>
+    <section id="setup" class="setup hidden">
+      <h2>Подключить часы</h2>
+      <p>Создайте новый ключ в Garmin Connect: аватар, Account Settings, Personal API Key. Старый ключ из чата лучше удалить. Ключ сохранится только в локальный файл <code>alenfit/.env</code> на этом компьютере.</p>
+      <form id="key-form">
+        <label for="apiKey">Personal API key</label>
+        <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="GCDC_..." required>
+        <p><button type="submit">Сохранить и загрузить</button></p>
+      </form>
+    </section>
+    <section id="cards" class="cards hidden"></section>
+    <section id="layout" class="layout hidden">
+      <article class="panel">
+        <h2>Шаги</h2>
+        <div id="bars" class="bars"></div>
+      </article>
+      <article class="panel">
+        <h2>Тренировки</h2>
+        <div id="activities"></div>
+      </article>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
